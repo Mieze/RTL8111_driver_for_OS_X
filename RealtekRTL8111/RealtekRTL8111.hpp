@@ -473,6 +473,7 @@ private:
     struct IOEthernetAddress currMacAddr;
     struct IOEthernetAddress origMacAddr;
     struct IOEthernetAddress fallBackMacAddr;
+    struct IOEthernetAddress randomMacAddr;
 
     UInt64 lastIntrTime;
     UInt16 intrMask;

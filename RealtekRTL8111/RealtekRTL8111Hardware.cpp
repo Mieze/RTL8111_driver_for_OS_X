@@ -539,8 +539,13 @@ bool RTL8111::initRTL8111()
         }
     }
     if (!is_valid_ether_addr((UInt8 *) macAddr)) {
-        IOLog("Using fallback MAC.\n");
-        rtl8168_rar_set(tp, fallBackMacAddr.bytes);
+        if (is_valid_ether_addr((UInt8 *) fallBackMacAddr.bytes)) {
+            rtl8168_rar_set(tp, fallBackMacAddr.bytes);
+            IOLog("Using fallback MAC.\n");
+        } else {
+            rtl8168_rar_set(tp, randomMacAddr.bytes);
+            IOLog("Using random MAC.\n");
+        }
     }
     for (i = 0; i < MAC_ADDR_LEN; i++) {
         currMacAddr.bytes[i] = ReadReg8(MAC0 + i);

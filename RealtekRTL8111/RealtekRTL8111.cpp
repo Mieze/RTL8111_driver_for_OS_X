@@ -99,15 +99,17 @@ bool RTL8111::init(OSDictionary *properties)
         useAppleVTD = false;
         pciPMCtrlOffset = 0;
         
+        memset(fallBackMacAddr.bytes, 0, kIOEthernetAddressSize);
+
         /* Create a random Ethernet address. */
-        random_buf(fallBackMacAddr.bytes, kIOEthernetAddressSize);
-        fallBackMacAddr.bytes[0] &= 0xfe;   /* clear multicast bit */
-        fallBackMacAddr.bytes[0] |= 0x02;   /* set local assignment bit (IEEE802) */
+        random_buf(randomMacAddr.bytes, kIOEthernetAddressSize);
+        randomMacAddr.bytes[0] &= 0xfe;   /* clear multicast bit */
+        randomMacAddr.bytes[0] |= 0x02;   /* set local assignment bit (IEEE802) */
         
         DebugLog("Random MAC: %2.2x:%2.2x:%2.2x:%2.2x:%2.2x:%2.2x\n",
-              fallBackMacAddr.bytes[0], fallBackMacAddr.bytes[1],
-              fallBackMacAddr.bytes[2], fallBackMacAddr.bytes[3],
-              fallBackMacAddr.bytes[4], fallBackMacAddr.bytes[5]);
+                 randomMacAddr.bytes[0], randomMacAddr.bytes[1],
+                 randomMacAddr.bytes[2], randomMacAddr.bytes[3],
+                 randomMacAddr.bytes[4], randomMacAddr.bytes[5]);
     }
     
 done:
@@ -347,7 +349,8 @@ void RTL8111::systemWillShutdown(IOOptionBits specifier)
         disable(netif);
         
         /* Restore the original MAC address. */
-        rtl8168_rar_set(&linuxData, (UInt8 *)&origMacAddr.bytes);
+        if (is_valid_ether_addr((UInt8 *) origMacAddr.bytes))
+            rtl8168_rar_set(&linuxData, (UInt8 *)&origMacAddr.bytes);
     }
     
     DebugLog("systemWillShutdown() <===\n");
@@ -748,7 +751,7 @@ IOReturn RTL8111::setMulticastList(IOEthernetAddress *addrs, UInt32 count)
     if ((count <= kMCFilterLimit) && (linuxData.mcfg != CFG_METHOD_18)) {
         for (i = 0; i < count; i++, addrs++) {
             bitNumber = ether_crc(6, reinterpret_cast<unsigned char *>(addrs)) >> 26;
-            filter |= (1 << (bitNumber & 0x3f));
+            filter |= (1ULL << (bitNumber & 0x3f));
         }
         multicastFilter = OSSwapInt64(filter);
     } else {
